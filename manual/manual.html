@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Sting Machine Manual</title>
+<style>
+@page { size: A4; margin: 17mm 17mm 18mm; @bottom-center { content: counter(page); font: 9pt "Segoe UI"; color: #6b6f68; } }
+@page cover { margin: 0; @bottom-center { content: none; } }
+* { box-sizing: border-box; } html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font: 10pt/1.44 "Segoe UI", sans-serif; color: #23261f; margin: 0; }
+.cover { page: cover; height: 296mm; background: #2a120b; color: #efe8d6; text-align: center; padding-top: 48mm; break-after: page; }
+.cover img { width: 92mm; } .cover h1 { font: 700 35pt Georgia, serif; margin: 16mm 0 2mm; color: #efe8d6; border: 0; break-before: auto; } .cover p { font-size: 13pt; margin: 2mm; color: #c9c5b3; }
+h1 { font: 700 22pt Georgia, serif; color: #6b2a17; break-before: page; margin: 0 0 4mm; padding-bottom: 2mm; border-bottom: 1.2mm solid #c9973f; }
+h2 { font: 700 14pt Georgia, serif; color: #6b2a17; margin: 7mm 0 2mm; break-after: avoid; } h3 { font-size: 10.8pt; margin: 4.5mm 0 1mm; break-after: avoid; }
+p { margin: 0 0 2.4mm; orphans: 3; widows: 3; } li { margin-bottom: 1.1mm; } ul, ol { margin: 0 0 3mm; padding-left: 6mm; } li { break-inside: avoid; }
+b.k { background: #ebe4cf; border: .25mm solid #b5ad94; border-radius: 1mm; padding: 0 1.3mm; font-weight: 600; font-size: 9.3pt; white-space: nowrap; }
+figure { margin: 3mm 0 3mm; break-inside: avoid; } .pic { position: relative; line-height: 0; } .pic img { width: 100%; border-radius: 1.2mm; }
+.pic i { position: absolute; transform: translate(-50%,-50%); width: 4.7mm; height: 4.7mm; border-radius: 50%; background: #c8322b; border: .35mm solid #fff; color: #fff; font: 700 7.6pt/4mm "Segoe UI"; text-align: center; }
+figcaption { font-size: 9pt; color: #5d6158; margin-top: 1.5mm; line-height: 1.35; }
+.keys { display: flex; gap: 8mm; } .keys ol { flex: 1; font-size: 9.4pt; line-height: 1.38; list-style: none; padding: 0; margin: 0 0 2mm; } .keys li { padding-left: 7mm; position: relative; }
+.keys li::before { content: attr(data-n); position: absolute; left: 0; top: .3mm; width: 4.8mm; height: 4.8mm; border-radius: 50%; background: #c8322b; color: #fff; font: 700 8pt/4.8mm "Segoe UI"; text-align: center; }
+table { border-collapse: collapse; width: 100%; margin: 1mm 0 4mm; font-size: 9.6pt; } td, th { text-align: left; vertical-align: top; padding: 1.3mm 2.5mm; border-bottom: .2mm solid #d3cfbf; } th { background: #6b2a17; color: #fff; } tr { break-inside: avoid; }
+.note { background: #f3eedd; border-left: 1.2mm solid #c9973f; padding: 2.2mm 4mm; margin: 3mm 0 4mm; break-inside: avoid; } .note p:last-child { margin: 0; }
+h1.on { break-before: auto; margin-top: 7mm; } td:first-child { white-space: nowrap; } td.w { white-space: normal; }
+.toc { list-style: none; padding: 0; } .toc li { display: flex; margin: 0 0 1.6mm; } .toc a { color: inherit; text-decoration: none; } .toc .dots { flex: 1; border-bottom: .3mm dotted #999; margin: 0 2mm 1.4mm; } .toc .sub { padding-left: 7mm; font-size: 9.6pt; margin-bottom: .7mm; }
+.tight td, .tight th { padding-top: .5mm; padding-bottom: .5mm; }
+</style></head><body>
+
+<section class="cover"><img src="images/cover.jpg" alt="" style="width:174mm;border-radius:2mm"><h1>Sting Machine</h1><p>Manual</p><p style="margin-top:12mm;font-size:10.5pt">Screams, rises and howls, grown from short loops of tape</p></section>
+
+<h1 class="plain">Contents</h1>
+<contents></contents>
+
+<h1>Start here</h1>
+<p>Sting Machine grows a long, dramatic sound from a very short one. A scrap of tape goes round a loop. At every turn its pitch is moved a little and it is recorded again, so it climbs or falls like a staircase. Two of these machines, the <b>scream</b> and the <b>rise</b>, start far apart and meet on the note you play. No recordings are used: every sound is calculated, unless you put in your own.</p>
+
+<h2>Installing</h2>
+<ol>
+<li>Close your music program.</li>
+<li>Copy the <b>Sting Machine.vst3</b> folder to <b>%LOCALAPPDATA%\Programs\Common\VST3</b>. Paste that line into the address bar of File Explorer to go there. Make the folder if it is missing.</li>
+<li>Start your music program. If the plugin is not listed, scan for plugins again.</li>
+</ol>
+<p>It needs 64-bit Windows 10 or later. The plugin is not digitally signed.</p>
+
+<h2>Hear something first</h2>
+<ol>
+<li>Put <b>Sting Machine</b> on an instrument track.</li>
+<li>Press <b>Play</b>, or the B near the top of your keyboard (B4 in Cubase).</li>
+<li>Play some lower keys. They land on lower notes and sound darker.</li>
+<li>Go through the list at the top, playing each preset.</li>
+<li>Click a spool on the shelf to hear it, then drag it on to place <b>A</b> of the scream, and play again.</li>
+</ol>
+<div class="note"><p><b>The note comes at the end.</b> With the standard settings a sting takes 3 seconds to land, so press the key 3 seconds before you want the note. <b>In beats</b> makes that easy: at 4 beats, press it one bar of 4/4 early.</p></div>
+
+<h1>The window</h1>
+<fig src="window" marks="300,43 476,43 573,43 641,43 734,43 826,43 882,43 1010,43 150,68 285,150 560,262 838,262 158,466 158,506 300,436 452,436 150,574 150,617 172,662 449,686 146,717 232,830 548,830 768,806 1086,766 1086,824">The standard sting on B4, part of the way through.</fig>
+<ol class="key">
+<li><b>Presets.</b></li>
+<li><b>Sting</b> or <b>Hands on:</b> the two ways to play.</li>
+<li><b>Play</b> the last key again.</li>
+<li><b>Stop</b> everything, and empty the loops.</li>
+<li><b>Keep as loop:</b> hang the sting on the shelf.</li>
+<li><b>Help</b> opens this manual.</li>
+<li><b>About:</b> the version and the licence.</li>
+<li><b>Loudness.</b></li>
+<li><b>Our loops,</b> on grey spools.</li>
+<li><b>Your own loops,</b> on cream spools, and empty pegs.</li>
+<li><b>The picture:</b> each dash is one turn of a loop.</li>
+<li><b>The landing.</b> Drag this line to move it.</li>
+<li><b>Loop A</b> of the scream.</li>
+<li><b>Loop B.</b> Drop loops here, or click to choose.</li>
+<li><b>The tape,</b> running past its heads.</li>
+<li><b>Sliding pulley:</b> it moves with <b>Loop time</b>.</li>
+<li><b>Machine on.</b></li>
+<li><b>Turn round:</b> play the tape backwards.</li>
+<li><b>The machine’s knobs.</b></li>
+<li><b>Swell:</b> how much louder the landing is than the start.</li>
+<li><b>Hold to feed,</b> for Hands on.</li>
+<li><b>Landing, Tail, Haze</b> and <b>Output.</b></li>
+<li><b>Aim, Shift by key</b> and <b>Cut at release.</b></li>
+<li><b>Cards 1 to 8:</b> whole stings that you have kept.</li>
+<li><b>Drag as WAV:</b> drag this label to a folder or a track.</li>
+<li><b>Save as</b> a WAV file.</li>
+</ol>
+<ul>
+<li><b>Knobs:</b> drag, or type in the number below. Double-click to go back to the standard setting.</li>
+<li><b>Switches:</b> up is on. <b>Size:</b> drag the bottom right corner.</li>
+</ul>
+
+<h1>The shelf</h1>
+<h2>Our loops</h2>
+<table class="tight"><tr><th>Loop</th><th>What it does well</th></tr>
+<tr><td>Noise burst</td><td class="w">Hazy, dense screams with no clear steps</td></tr>
+<tr><td>Low buzz</td><td class="w">Rough and tonal, with several pitches moving together</td></tr>
+<tr><td>Gliding tone</td><td class="w">A hard-edged tone that slides as it goes in. The smoothest scream</td></tr>
+<tr><td>Organ note</td><td class="w">Plain and clear. It makes the landing sound like a note</td></tr>
+<tr><td>Struck metal</td><td class="w">Clanging steps</td></tr>
+<tr><td>Plucked string</td><td class="w">Bubbling steps</td></tr>
+<tr><td>Voice</td><td class="w">An open vowel, with a little vibrato</td></tr>
+<tr><td>Scraped wire</td><td class="w">The widest and roughest</td></tr></table>
+<h2>Your own loops</h2>
+<ul>
+<li><b>From a file:</b> drop a WAV, AIFF, FLAC, MP3 or OGG file on an empty peg. The first 6 seconds are kept.</li>
+<li><b>From the machine:</b> press <b>Keep as loop</b>. The sting becomes a loop that you can feed in again, for a sting made of stings.</li>
+<li><b>Where it starts:</b> drag the red pointer along the foot of the label. Only a short piece goes in, so this changes the sound a great deal.</li>
+<li><b>Clear it:</b> right-click.</li>
+</ul>
+<p>Your loops are saved inside your song.</p>
+<h2>On to a machine</h2>
+<p>Drag a spool to place <b>A</b> or <b>B</b>, or click the place and choose from the list. <b>Blend</b> goes from A to B.</p>
+
+<h1 class="on">The two machines</h1>
+<p>They are the same. Only their standard settings differ: the scream falls to the note, and the rise climbs to it.</p>
+<table class="tight"><tr><th>Control</th><th>What it does</th></tr>
+<tr><td>Shift</td><td class="w">How many cycles a second are added at each turn. Below 0 they are taken away. Large shifts are steep</td></tr>
+<tr><td>Loop time</td><td class="w">How long a turn takes. Short is a smooth glide, long is separate steps</td></tr>
+<tr><td>Feed</td><td class="w">How much of the loop goes in. Longer than the loop time, the turns overlap and blur</td></tr>
+<tr><td>Feedback</td><td class="w">How loud each turn is beside the last: the crescendo. See below</td></tr>
+<tr><td>Overload</td><td class="w">How hard the tape is pushed at each turn. Rougher and hazier</td></tr>
+<tr><td>Tone</td><td class="w">Treble above this is lost a little at every turn</td></tr>
+<tr><td>Tune</td><td class="w">Moves what goes in, in semitones, so the machine lands beside the note</td></tr>
+<tr><td>Level</td><td class="w">Loudness of this machine</td></tr>
+<tr><td>Turn round</td><td class="w">Plays the finished tape backwards. A fall becomes a rise</td></tr></table>
+<h2>The crescendo</h2>
+<ul>
+<li><b>Turn round off:</b> feedback over 100% swells. At 115% the scream grows by about 20 dB.</li>
+<li><b>Turn round on:</b> it is the other way about. Echoes that die away, played backwards, grow. The lower the feedback, the steeper the swell.</li>
+</ul>
+<p>The <b>Swell</b> window always gives the result. A longer landing or a shorter loop time makes more turns, and so more swell.</p>
+<h2>For both machines</h2>
+<table class="tight"><tr><th>Control</th><th>What it does</th></tr>
+<tr><td>Landing</td><td class="w">Seconds from the key to the note, up to 10. <b>In beats</b> follows the speed of your song instead</td></tr>
+<tr><td>Tail</td><td class="w">How long it takes to die away after the landing</td></tr>
+<tr><td>Haze</td><td class="w">Hiss and the reverberation of a metal plate</td></tr>
+<tr><td>Aim</td><td class="w">Starts each machine at the pitch from which its shifts lead to your note. Off, loops go in just as they are, and land anywhere</td></tr>
+<tr><td>Shift by key</td><td class="w">Smaller shifts on lower keys, so a sting keeps its shape. Off, every key has the same shifts</td></tr>
+<tr><td>Cut at release</td><td class="w">Letting go of the key stops the sting. Off, it plays to its end</td></tr></table>
+
+<h1>Two ways to play</h1>
+<h2>Sting</h2>
+<p>A key plays the whole thing, already finished. After you change a setting or play a new key, the sting takes a moment to make. It then joins in at the right place, so it still lands on time. Up to six can sound at once. Playing harder is louder, and the pitch wheel bends two semitones.</p>
+<h2>Hands on</h2>
+<p>The machines run live. Hold a key to feed both, or <b>Hold to feed</b> to feed one, then let go and turn the knobs while it goes round.</p>
+<ul>
+<li><b>Feedback</b> just over 100% keeps it howling. Below, it dies away. The volume is held at a safe level.</li>
+<li><b>Shift</b> steers it up or down as it goes. <b>Loop time</b> slides the pitch.</li>
+<li><b>Stop</b> empties the loops.</li>
+<li><b>Turn round</b> does nothing here: the tape is not finished, so it cannot be played backwards.</li>
+</ul>
+<p><b>Keep as loop</b>, <b>Drag as WAV</b> and <b>Save as</b> all take the last six seconds you heard.</p>
+
+<h1 class="on">Keeping stings</h1>
+<ul>
+<li><b>Cards:</b> click an empty one to keep every setting except <b>Output</b>, with the last key. Click a full one to bring it back and hear it. Right-click to replace or clear it. The sketch shows which way each machine goes.</li>
+<li><b>Drag as WAV</b> and <b>Save as</b> make a file of the sting on the last key, in mono and 24 bits. Files that you drag away are also kept in <b>Documents\Sting Machine</b>.</li>
+<li><b>In a song:</b> settings, cards and your own loops are all saved, and every knob and switch can be automated.</li>
+</ul>
+<div class="note"><p>A card remembers which peg a loop was on, not the loop itself. If you clear that peg, the card plays without it.</p></div>
+
+<h1>Things to try</h1>
+<h2>The presets</h2>
+<table class="tight"><tr><th>Preset</th><th>What it shows</th></tr>
+<tr><td>Noise and buzz</td><td>The standard sting</td></tr>
+<tr><td>Noise, softened</td><td>All haze, with a rise that is not turned round</td></tr>
+<tr><td>Low buzz</td><td>More tone in the scream</td></tr>
+<tr><td>Gliding scream</td><td>The scream alone</td></tr>
+<tr><td>Rising flood</td><td>The rise alone</td></tr>
+<tr><td>Crescendo</td><td>Both building hard into the note</td></tr>
+<tr><td>Struck metal, Voices, Scraped wire</td><td>Other loops in both machines</td></tr>
+<tr><td>Hands on: slow spiral</td><td>Live, with small shifts and long loops. Hold a key, then let go</td></tr></table>
+<p>A preset sets everything except <b>Output</b>, your loops and your cards.</p>
+<h2>Into the first note of a tune</h2>
+<ol>
+<li>Set <b>In beats</b> to 4 beats.</li>
+<li>Write the tune’s first note on the Sting Machine track, one bar of 4/4 before the tune begins.</li>
+<li>Put a recording of that first note on the shelf, and drag it to place <b>A</b> of the rise. The sting then climbs into the tune’s own sound.</li>
+</ol>
+<h2>A sting made of stings</h2>
+<p>Choose <b>Voices</b> and press <b>Keep as loop</b>. Drag the new loop on to both machines and play. Move its red pointer, and play again.</p>
+<h2>Something waking up</h2>
+<p>Choose <b>Hands on: slow spiral</b>. Hold a low key for a second and let go. Bring the scream’s <b>Feedback</b> to 102%, and move its <b>Shift</b> slowly from -12 to 30.</p>
+<h2>With our other plugins</h2>
+<p>Drag a WAV from Plucked Sound or Piano Scrape on to an empty peg. Or drag a sting into the Radiophonic Studio, to cut it and copy it at other speeds.</p>
+
+<h1>How it works</h1>
+<p>The shift is a <b>frequency shifter</b>. It adds the same number of cycles to every part of a sound, so harmonics stop lining up and the sound turns metallic. Playing tape faster multiplies them all instead, and only moves the pitch.</p>
+<p>The method follows accounts of a famous sting made at the BBC Radiophonic Workshop in about 1970. In Mark Ayres’s history, quoted by Sean Costello of Valhalla DSP, the opening notes of a tune were reversed, sent round a frequency shifter with feedback, and reversed again. A sliding oscillator tone, treated in a similar way, made the scream. That history names Delia Derbyshire; other accounts credit Brian Hodgson.</p>
+<p>No settings are recorded, so ours come from measuring a recording, which is not in the plugin. It gave turns of 148 milliseconds, with shifts of about 90 cycles down for the scream and 50 for the rise.</p>
+
+<h1 class="on">If something is wrong</h1>
+<table class="tight"><tr><th>What happens</th><th>What to look at</th></tr>
+<tr><td>No sound at all</td><td class="w">Is a machine on, with a loop in place A? Check <b>Output</b>, and in Hands on, hold the key or <b>Hold to feed</b></td></tr>
+<tr><td>Keys do nothing</td><td class="w">Check the track’s MIDI input and its monitor or record button</td></tr>
+<tr><td>The note comes late</td><td class="w">It is meant to: press the key earlier, by the time shown in the picture</td></tr>
+<tr><td>It stops too soon</td><td class="w">Turn off <b>Cut at release</b></td></tr>
+<tr><td>Play is grey</td><td class="w">It is for Sting. In Hands on, use the keys or <b>Hold to feed</b></td></tr>
+<tr><td>Help does nothing</td><td class="w">Windows needs a program that opens PDF files. The manual is inside the <b>Sting Machine.vst3</b> folder, in <b>Contents\Resources</b></td></tr></table>
+
+<h2 style="margin-top:4mm">Licence</h2>
+<p>Copyright © 2026 Stephen Hobley. Free software, with no warranty, under the GNU Affero General Public License, version 3. An independent project, not made or endorsed by the BBC.</p>
+</body></html>

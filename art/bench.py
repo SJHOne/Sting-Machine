@@ -54,11 +54,12 @@ def scene(samples):
         lathe("roller", [(.105, 0, 0), (.105, .2, 0), (.095, .215, 0), (.05, .215, 0), (.045, .24, 0), (.004, .245, 0)], rubber, at(x + 346, 447, T), 64); pin(.035, .27, steel, at(x + 346, 447, T), .3); block((.09, .5, .05), at(x + 366, 447, T + .03), mu, .015).rotation_euler.z = math.radians(90)
         frame(x + 446, 666, 72, 40, T, 3)                                                            # the size of the swell
         flat("key", [box(x + 16, 702, 116, 30, 3)], T - .015, .09, .018, ivory)
-    flat("panel", [box(12, 758, 1076, 98, 3)], F + .03, .06, .012, alu)
-    for u in (21, 1079):
+    flat("panel", [box(12, 758, 676, 98, 3)], F + .03, .06, .012, alu)
+    for u in (21, 679):
         for v in (767, 847): screw(u, v, F + .06)
     frame(190, 9, 220, 24, .30); frame(424, 9, 104, 24, .30); frame(962, 17, 100, 9, .30)
     for x, w in ((542, 62), (610, 62), (678, 112)): flat("key", [box(x, 7, w, 28, 3)], .345, .09, .018, ivory)
+    flat("key", [box(990, 822, 96, 30, 3)], F + .045, .09, .018, ivory)
     for x in (14, 1086): screw(x, 21, .30, .055, brass)
 
 def spool(own):

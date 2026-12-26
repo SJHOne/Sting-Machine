@@ -87,7 +87,74 @@ void Deck::paint (Graphics& g)
     g.setColour (Colour (0xfff1ead8)); g.strokePath (stretch (turn * all, turn * all + 15), PathStrokeType (2.8f));
 }
 
+// The cards.
+Card::Card (StingProcessor& p, int i) : processor (p), index (i) { setRepaintsOnMouseActivity (true); setMouseCursor (MouseCursor::PointingHandCursor); refresh(); }
+void Card::refresh() { setTitle ("Store " + String (index + 1) + ": " + processor.describe (index)); setTooltip (processor.kept (index) ? processor.describe (index) + ". Click to bring it back and hear it. Right-click to replace or clear it" : "Empty. Click to keep the present sting here"); repaint(); }
+void Card::choose (int what) { if (what == 1) processor.keep (index); else if (what == 2) processor.forget (index); else if (what == 3) { processor.recall (index); processor.play(); } }
+void Card::mouseDown (const MouseEvent& e)
+{
+    if (! e.mods.isPopupMenu()) return; PopupMenu m; const bool full = processor.kept (index); m.addItem (3, "Use and play", full); m.addItem (1, full ? "Replace with the present sting" : "Keep the present sting here"); m.addItem (2, "Clear", full);
+    m.showMenuAsync (PopupMenu::Options().withTargetComponent (this), [safe = SafePointer<Card> (this)] (int r) { if (safe != nullptr) safe->choose (r); });
+}
+void Card::mouseUp (const MouseEvent& e) { if (! e.mods.isPopupMenu() && getLocalBounds().contains (e.getPosition())) choose (processor.kept (index) ? 3 : 1); }
+void Card::paint (Graphics& g)
+{
+    // Laid down by hand: never quite straight.
+    const float turned[] = { -0.7f, 0.8f, -0.3f, 0.6f, -0.9f, 0.3f, 0.9f, -0.5f }; const auto r = getLocalBounds().toFloat().reduced (2.5f, 2); g.addTransform (AffineTransform::rotation (degreesToRadians (turned[index]), r.getCentreX(), r.getCentreY())); const bool full = processor.kept (index); paper (g, r, isMouseOver());
+    g.setFont (art::face (11, true)); g.setColour (full ? art::red : art::ink.withAlpha (0.5f)); g.drawText (String (index + 1), r.reduced (4, 2).removeFromTop (13), Justification::left); if (! full) { g.setFont (art::face (9.5f, false, true)); g.drawText ("Keep", r.reduced (4, 2), Justification::centred); return; }
+    g.setFont (art::face (10)); g.setColour (art::pencil); g.drawText (MidiMessage::getMidiNoteName (processor.storedNote (index), true, true, 3), r.reduced (4, 2).removeFromTop (13), Justification::right);
+    // Which way each machine goes. Two strokes meet at the landing.
+    const auto a = r.reduced (8, 0).withTop (r.getY() + 16).withBottom (r.getBottom() - 5); for (int p : { 0, 1 }) if (processor.stored (index, StingProcessor::id (p, "on")) > 0.5f) { const bool turnedRound = processor.stored (index, StingProcessor::id (p, "round")) > 0.5f; const float way = processor.stored (index, StingProcessor::id (p, "shift")) * (turnedRound ? -1.0f : 1.0f); g.setColour (partColour (p).darker (0.35f)); g.drawLine ({ { a.getX(), way == 0 ? a.getCentreY() : way < 0 ? a.getY() : a.getBottom() }, { a.getRight() - 4, a.getCentreY() } }, 2.2f); }
+    g.setColour (art::ink); g.fillEllipse (Rectangle<float> (4.5f, 4.5f).withCentre ({ a.getRight() - 3, a.getCentreY() }));
+}
+
+void Handle::paint (Graphics& g)
+{
+    // A luggage label.
+    g.addTransform (AffineTransform::rotation (-0.008f, (float) getWidth() / 2, (float) getHeight() / 2)); const auto r = getLocalBounds().toFloat().reduced (2, 2.5f); Path p; p.startNewSubPath (r.getX() + 11, r.getY()); p.lineTo (r.getTopRight()); p.lineTo (r.getBottomRight()); p.lineTo (r.getX() + 11, r.getBottom()); p.lineTo (r.getX(), r.getBottom() - 8); p.lineTo (r.getX(), r.getY() + 8); p.closeSubPath();
+    for (int k = 3; k > 0; --k) { g.setColour (Colours::black.withAlpha (0.16f)); g.fillPath (p, AffineTransform::translation (0.6f * (float) k, 0.7f * (float) k)); } g.setColour (Colour (isMouseOver() ? 0xffdcb87c : 0xffceaa70)); g.fillPath (p);
+    const Point<float> eye (r.getX() + 11, r.getCentreY()); g.setColour (art::red); g.fillEllipse (Rectangle<float> (10, 10).withCentre (eye)); g.setColour (Colour (0xff1e140e)); g.fillEllipse (Rectangle<float> (4, 4).withCentre (eye)); g.setColour (art::ink); g.setFont (art::face (11.5f)); g.drawText ("Drag as WAV", r.withTrimmedLeft (15), Justification::centred);
+}
+void Handle::mouseDrag (const MouseEvent& e)
+{
+    if (dragging || e.getDistanceFromDragStart() < 6 || make == nullptr) return;
+    dragging = true; if (const auto f = make(); f.existsAsFile()) DragAndDropContainer::performExternalDragDropOfFiles ({ f.getFullPathName() }, false, this);
+}
+void Tag::paintButton (Graphics& g, bool over, bool down)
+{
+    const auto r = getLocalBounds().toFloat().reduced (1); g.setColour (paper ? Colour (over ? 0xffd9c9a0 : 0xffe6dcc2) : Colours::black.withAlpha (over ? 0.2f : 0.45f)); g.fillRoundedRectangle (r, 4); g.setColour (paper ? art::red : art::gilt.withAlpha (over ? 1.0f : 0.75f)); g.drawRoundedRectangle (r, 4, hasKeyboardFocus (true) ? 2.0f : 1.0f);
+    g.setFont (art::face (12)); const auto t = r.translated (0, down ? 1.0f : 0.0f); if (paper) { g.setColour (art::ink); g.drawText (getButtonText(), t, Justification::centred); } else art::gold (g, getButtonText(), t, Justification::centred);
+}
+
+About::About() { setTitle ("About Sting Machine"); setDescription ("Inspired by the tape loops of Delia Derbyshire and Brian Hodgson at the BBC Radiophonic Workshop."); setWantsKeyboardFocus (true); setFocusContainerType (FocusContainerType::keyboardFocusContainer); addAndMakeVisible (done); done.onClick = [this] { close(); }; }
+void About::show() { setVisible (true); toFront (false); if (isShowing()) done.grabKeyboardFocus(); }
+bool About::keyPressed (const KeyPress& k) { if (k == KeyPress::escapeKey) close(); return true; }
+void About::resized() { done.setBounds (card().toNearestInt().removeFromBottom (84).withSizeKeepingCentre (96, 28)); }
+void About::paint (Graphics& g)
+{
+    g.fillAll (Colours::black.withAlpha (0.62f)); auto r = card(); for (int k = 6; k > 0; --k) { g.setColour (Colours::black.withAlpha (0.1f)); g.fillRoundedRectangle (r.translated (0, 1.5f * (float) k).expanded ((float) k), 5); }
+    g.setColour (Colour (0xfff6ecd2)); g.fillRoundedRectangle (r, 3); g.setColour (art::red); g.drawRect (r.reduced (10), 1.5f); g.drawRect (r.reduced (14), 0.6f); r = r.reduced (56, 30); auto line = [&] (const String& t, float high, Font f, Colour c) { g.setFont (f); g.setColour (c); g.drawFittedText (t, r.removeFromTop (high).toNearestInt(), Justification::centred, 5, 1.0f); };
+    line ("Sting Machine", 40, art::face (27, true), art::ink); line ("Version " JucePlugin_VersionString, 20, art::face (11.5f), art::pencil); r.removeFromTop (18); line ("Inspired by the tape loops of Delia Derbyshire and Brian Hodgson at the BBC Radiophonic Workshop", 50, art::face (15, false, true), art::ink); r.removeFromTop (14);
+    line (String::fromUTF8 ("Copyright \xc2\xa9 2026 Stephen Hobley. Free software, with no warranty, under the GNU Affero General Public License, version 3. An independent project, not made or endorsed by the BBC."), 48, art::face (10.5f), art::pencil);
+}
+
 // The window.
+File StingEditor::inDocuments() const { return File::getSpecialLocation (File::userDocumentsDirectory).getChildFile ("Sting Machine").getNonexistentChildFile ("Sting " + Time::getCurrentTime().formatted ("%Y-%m-%d %H-%M-%S"), ".wav"); }
+File StingEditor::manualFor (const File& program)
+{
+    const String name ("Sting Machine Manual.pdf"); for (auto& f : { program.getSiblingFile (name), program.getParentDirectory().getSiblingFile ("Resources").getChildFile (name) }) if (f.existsAsFile()) return f;
+    return {};
+}
+void StingEditor::openManual()
+{
+    const auto f = manualFor (File::getSpecialLocation (File::currentExecutableFile));
+    if (f == File() || ! f.startAsProcess()) AlertWindow::showMessageBoxAsync (MessageBoxIconType::InfoIcon, "Sting Machine", "The manual could not be opened. It is \"Sting Machine Manual.pdf\", which came with the plugin.");
+}
+void StingEditor::save()
+{
+    chooser = std::make_unique<FileChooser> ("Save this sting", inDocuments(), "*.wav");
+    chooser->launchAsync (FileBrowserComponent::saveMode | FileBrowserComponent::canSelectFiles | FileBrowserComponent::warnAboutOverwriting, [this] (const FileChooser& c) { const auto f = c.getResult(); if (f != File() && ! processor.writeWav (f.withFileExtension ("wav"))) AlertWindow::showMessageBoxAsync (MessageBoxIconType::WarningIcon, "Sting Machine", "There was nothing to save, or that file could not be written."); });
+}
 void StingEditor::common (Component& c, SettableTooltipClient& t, const char* id, const char* tip) { c.setTitle (processor.state.getParameter (id)->getName (64)); t.setTooltip (tip); all.addAndMakeVisible (c); }
 Slider* StingEditor::knob (int x, int y, const char* id, const char* text, const char* tip)
 {
@@ -104,6 +171,10 @@ StingEditor::StingEditor (StingProcessor& p) : AudioProcessorEditor (p), trace (
     presets.getProperties().set ("framed", true); presets.setTextWhenNothingSelected ("Choose a sound"); presets.addItemList (StingProcessor::presetNames(), 1); presets.setTitle ("Presets"); presets.setTooltip ("Starting points"); all.addAndMakeVisible (presets); presets.setBounds (190, 9, 220, 24); presets.onChange = [this] { processor.usePreset (presets.getSelectedItemIndex()); };
     choice (424, 9, 104, "mode", "", "Sting: a key plays the whole thing, finished. Hands on: hold a key or Hold to feed, and turn the knobs while it howls")->getProperties().set ("framed", true);
     all.addAndMakeVisible (play); play.setBounds (542, 7, 62, 28); play.setTooltip ("Plays the sting on the last key you played"); play.onClick = [this] { processor.play(); }; all.addAndMakeVisible (stop); stop.setBounds (610, 7, 62, 28); stop.setTooltip ("Stops everything, and empties the loops"); stop.onClick = [this] { processor.stop(); };
+    all.addAndMakeVisible (help); help.setBounds (802, 9, 48, 25); help.setTooltip ("Opens the manual, a PDF"); help.onClick = [this] { openManual(); }; all.addAndMakeVisible (about); about.setBounds (856, 9, 52, 25); about.setTooltip ("What this is"); about.onClick = [this] { card.show(); };
+    for (int i = 0; i < StingProcessor::stores; ++i) put (all, cards.add (new Card (p, i)))->setBounds (696 + 72 * (i % 4), 757 + 50 * (i / 4), 70, 49);
+    all.addAndMakeVisible (handle); handle.setBounds (988, 764, 100, 42); handle.setMouseCursor (MouseCursor::DraggingHandCursor); handle.setRepaintsOnMouseActivity (true); handle.setTooltip ("Drag from here to a track, a folder or another plugin. The file is kept in Documents, Sting Machine"); handle.make = [this] { const auto f = inDocuments(); return processor.writeWav (f) ? f : File(); };
+    all.addAndMakeVisible (saver); saver.setBounds (990, 822, 96, 30); saver.setTooltip ("Saves the sting as a WAV file. In Hands on, the last six seconds you heard"); saver.onClick = [this] { save(); };
     all.addAndMakeVisible (keep); keep.setBounds (678, 7, 112, 28); keep.setTooltip ("Hangs the sting on the shelf as a new loop, to feed in again. In Hands on, it keeps the last six seconds you heard"); keep.onClick = [this] { const int i = processor.keepAsLoop(); trace.said = i >= 0 ? "Kept as own loop " + String (i - sting::ours + 1) : processor.firstEmpty() < 0 ? "The shelf is full: right-click a loop to clear it" : "Nothing to keep yet"; saying = 90; };
     struct K { const char *id, *name, *tip; };
     for (int part : { 0, 1 })
@@ -114,7 +185,8 @@ StingEditor::StingEditor (StingProcessor& p) : AudioProcessorEditor (p), trace (
         int n = 0; for (const K& k : { K { "blend", "Blend", "From loop A to loop B" }, { "shift", "Shift", "Cycles a second added at every turn; below 0 takes them away" }, { "time", "Loop time", "How long one turn takes. The far pulley moves with it" }, { "feed", "Feed", "How much of the loop goes in. Longer than the loop time, turns overlap and blur" }, { "feedback", "Feedback", "How loud each turn is beside the last. Over 100% it swells. With Turn round it is the other way about: the lower, the steeper the swell" }, { "overload", "Overload", "How hard each turn is pushed. Rougher and hazier" }, { "top", "Tone", "Treble above this is lost a little at every turn" }, { "tune", "Tune", "Moves what is fed in, in semitones" }, { "level", "Level", "Loudness of this machine" } }) { knob (x + 206 + 69 * (n % 5), n < 5 ? 540 : 634, id (k.id), k.name, k.tip); ++n; }
     }
     landing = knob (62, 746, "landing", "Landing", "Seconds from the key to the note. The line in the glass moves it too"); choice (106, 800, 100, "beats", "In beats", "Landing in beats of the song, or free"); knob (262, 746, "tail", "Tail", "How long it takes to die away after the landing"); knob (334, 746, "haze", "Haze", "Metal plate and hiss round the sound");
-    lever (400, 787, 90, "aim", "Aim", "Brings each loop to the pitch from which its shifts lead to the note. Off, loops go in as they are"); lever (500, 787, 190, "follow", "Shift follows the key", "Smaller steps on lower keys, so that the sting keeps its shape"); lever (706, 787, 140, "cut", "Cut at release", "Letting go of the key stops the sting"); knob (1034, 746, "output", "Output", "Loudness");
+    lever (450, 770, 90, "aim", "Aim", "Brings each loop to the pitch from which its shifts lead to the note. Off, loops go in as they are"); lever (552, 770, 124, "follow", "Shift by key", "Smaller steps on lower keys, so that the sting keeps its shape"); lever (450, 812, 140, "cut", "Cut at release", "Letting go of the key stops the sting"); knob (406, 746, "output", "Output", "Loudness");
+    all.addChildComponent (card); card.setBounds (0, 0, width, height);
     setResizable (true, true); getConstrainer()->setFixedAspectRatio ((double) width / height); setResizeLimits (width * 2 / 3, height * 2 / 3, width * 2, height * 2); setSize (width, height); timerCallback(); startTimerHz (40);
 }
 StingEditor::~StingEditor() { for (int i : { 0, 1 }) processor.hold (i, false); setLookAndFeel (nullptr); }
@@ -131,7 +203,7 @@ void StingEditor::paint (Graphics& g)
 }
 void StingEditor::timerCallback()
 {
-    if (const int c = processor.changes; c != seen) { seen = c; for (auto* l : loops) l->refresh(); for (auto* s : slots) s->repaint(); } const bool hands = valueOf (processor, "mode") > 0.5f; if (hands != wasHands || play.isEnabled() == hands) { wasHands = hands; play.setEnabled (! hands); for (auto* f : feeders) f->setEnabled (hands); }
+    if (const int c = processor.changes; c != seen) { seen = c; for (auto* l : loops) l->refresh(); for (auto* s : slots) s->repaint(); for (auto* k : cards) k->refresh(); } const bool hands = valueOf (processor, "mode") > 0.5f; if (hands != wasHands || play.isEnabled() == hands) { wasHands = hands; play.setEnabled (! hands); for (auto* f : feeders) f->setEnabled (hands); }
     for (auto* s : slots) if (s->place() != s->shown) { s->shown = s->place(); s->repaint(); } const double now = Time::getMillisecondCounterHiRes() / 1000, gone = jlimit (0.0, 0.1, now - last); last = now; for (int i : { 0, 1 }) decks[i]->run (gone, valueOf (processor, StingProcessor::id (i, "on")) > 0.5f && (hands ? processor.loud[(size_t) i] > 0.002f : processor.heardAt >= 0));
     const auto s = processor.settings (processor.lastNote); bool fresh = false; for (int i : { 0, 1 }) { const auto& p = s.part[i]; const double dB = hands ? 20 * std::log10 (jmax (0.01, p.feedback)) : sting::swellOf (s, p); const String a = std::abs (dB) < (hands ? 0.05 : 0.5) ? String ("0 dB") : (dB > 0 ? "+" : String::fromUTF8 ("\xe2\x88\x92")) + (hands ? String (std::abs (dB), 1) : String (roundToInt (std::abs (dB)))) + " dB", b = hands ? "each turn" : "at the landing"; if (a != swell[i][0] || b != swell[i][1]) { swell[i][0] = a; swell[i][1] = b; fresh = true; } }
     const float db = Decibels::gainToDecibels (processor.level.load(), -50.0f); if (const int b = roundToInt (96 * jlimit (0.0f, 1.0f, (db + 50) / 50)); b != bar) { bar = b; repaint (0, 0, getWidth(), getHeight() * 44 / height); } if (fresh) { const float k = (float) getWidth() / width; for (int i : { 0, 1 }) repaint ((Rectangle<float> (458.0f + 542.0f * (float) i, 666, 72, 40) * k).getSmallestIntegerContainer()); }

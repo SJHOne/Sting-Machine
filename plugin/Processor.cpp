@@ -136,10 +136,38 @@ double StingProcessor::startOf (int i) const { const auto l = shelfNow()[(size_t
 double StingProcessor::secondsOf (int i) const { const auto l = shelfNow()[(size_t) i]; return l == nullptr ? 0.5 : (double) l->y.size() / l->rate; }
 int StingProcessor::keepAsLoop()
 {
-    const int i = firstEmpty(); if (i < 0) return -1; std::vector<float> y; const double r = rate;
-    if (value ("mode") > 0.5f) { const int n = recentFull, size = (int) recent.size(), from = recentAt; for (int k = 0; k < n; ++k) y.push_back (recent[(size_t) ((from - n + k + size) % size)].load (std::memory_order_relaxed)); size_t a = 0; while (a < y.size() && std::abs (y[a]) < 0.003f) ++a; y.erase (y.begin(), y.begin() + (long) a); while (! y.empty() && std::abs (y.back()) < 0.003f) y.pop_back(); }
-    else y = sting::stingOf (settings (lastNote), shelfNow());
-    const int was = changes; int count = 1; for (int k = sting::ours; k < sting::places; ++k) if (names[(size_t) k].startsWith ("Kept ")) count = jmax (count, names[(size_t) k].substring (5).getIntValue() + 1); take (std::move (y), r, "Kept " + String (count), i); return changes != was ? i : -1;
+    const int i = firstEmpty(); if (i < 0) return -1; const double r = rate; auto y = present (r); const int was = changes; int count = 1; for (int k = sting::ours; k < sting::places; ++k) if (names[(size_t) k].startsWith ("Kept ")) count = jmax (count, names[(size_t) k].substring (5).getIntValue() + 1); take (std::move (y), r, "Kept " + String (count), i); return changes != was ? i : -1;
+}
+std::vector<float> StingProcessor::present (double r) const
+{
+    if (value ("mode") < 0.5f) { auto s = settings (lastNote); s.rate = r; return sting::stingOf (s, shelfNow()); }
+    std::vector<float> y; const int n = recentFull, size = (int) recent.size(), from = recentAt; for (int k = 0; k < n; ++k) y.push_back (recent[(size_t) ((from - n + k + size) % size)].load (std::memory_order_relaxed)); size_t a = 0; while (a < y.size() && std::abs (y[a]) < 0.003f) ++a; y.erase (y.begin(), y.begin() + (long) a); while (! y.empty() && std::abs (y.back()) < 0.003f) y.pop_back();
+    const size_t f = jmin (y.size() / 2, (size_t) (0.005 * r)); for (size_t k = 0; k < f; ++k) { y[k] *= (float) k / (float) f; y[y.size() - 1 - k] *= (float) k / (float) f; } return y;
+}
+bool StingProcessor::writeWav (const File& f) const
+{
+    const double r = value ("mode") > 0.5f ? rate.load() : 48000; auto y = present (r); if (y.empty() || ! f.getParentDirectory().createDirectory() || ! f.deleteFile()) return false; const float g = Decibels::decibelsToGain (value ("output")); for (float& v : y) { v *= g; if (std::abs (v) > 0.8f) v = std::copysign (0.8f + 0.18f * std::tanh ((std::abs (v) - 0.8f) / 0.18f), v); }
+    std::unique_ptr<OutputStream> out = f.createOutputStream(); if (out == nullptr) return false; WavAudioFormat wav; auto w = wav.createWriterFor (out, AudioFormatWriterOptions().withSampleRate (r).withNumChannels (1).withBitsPerSample (24)); if (w == nullptr) return false; const float* const d[] = { y.data() }; return w->writeFromFloatArrays (d, 1, (int) y.size());
+}
+
+// Cards.
+bool StingProcessor::kept (int i) const { return isPositiveAndBelow (i, (int) stores) && card[(size_t) i].isValid(); }
+void StingProcessor::keep (int i)
+{
+    if (! isPositiveAndBelow (i, (int) stores)) return; ValueTree t ("CARD"); t.setProperty ("place", i, nullptr); t.setProperty ("note", lastNote.load(), nullptr);
+    for (auto* raw : getParameters()) if (auto* p = dynamic_cast<RangedAudioParameter*> (raw)) if (p->getParameterID() != "output") t.setProperty ("p_" + p->getParameterID(), p->convertFrom0to1 (p->getValue()), nullptr); card[(size_t) i] = t; ++changes;
+}
+void StingProcessor::recall (int i)
+{
+    if (! kept (i)) return; const auto t = card[(size_t) i]; lastNote = jlimit (0, 127, (int) t["note"]);
+    for (auto* raw : getParameters()) if (auto* p = dynamic_cast<RangedAudioParameter*> (raw)) if (const Identifier name ("p_" + p->getParameterID()); t.hasProperty (name)) if (const float v = p->convertTo0to1 ((float) t[name]); std::abs (v - p->getValue()) > 1e-6f) { p->beginChangeGesture(); p->setValueNotifyingHost (v); p->endChangeGesture(); }
+}
+void StingProcessor::forget (int i) { if (kept (i)) { card[(size_t) i] = {}; ++changes; } }
+float StingProcessor::stored (int i, const char* name) const { return kept (i) ? (float) card[(size_t) i].getProperty (Identifier ("p_" + String (name)), 0.0f) : 0; }
+int StingProcessor::storedNote (int i) const { return kept (i) ? (int) card[(size_t) i]["note"] : 0; }
+String StingProcessor::describe (int i) const
+{
+    if (! kept (i)) return "Empty"; StringArray s; for (int p : { 0, 1 }) if (stored (i, id (p, "on")) > 0.5f) { const auto name = [&] (int k) { return filled (k) ? nameOf (k) : "own loop " + String (k - sting::ours + 1) + " (gone)"; }; const int a = jlimit (0, sting::places - 1, roundToInt (stored (i, id (p, "a")))), b = jlimit (0, sting::places, roundToInt (stored (i, id (p, "b")))) - 1; s.add ((p == 0 ? "Scream: " : "Rise: ") + name (a) + (b >= 0 && stored (i, id (p, "blend")) > 0.05f ? " and " + name (b) : String())); } return s.isEmpty() ? "Both machines off" : s.joinIntoString (". ");
 }
 std::vector<float> StingProcessor::outline (int i, int steps) const
 {
@@ -156,11 +184,13 @@ void StingProcessor::getStateInformation (MemoryBlock& block)
         MemoryBlock b; { std::unique_ptr<OutputStream> o = std::make_unique<MemoryOutputStream> (b, false); FlacAudioFormat flac; auto w = flac.createWriterFor (o, AudioFormatWriterOptions().withSampleRate (l->rate).withNumChannels (1).withBitsPerSample (16)); if (w == nullptr) continue; const float* const d[] = { l->y.data() }; w->writeFromFloatArrays (d, 1, (int) l->y.size()); }
         ValueTree c ("LOOP"); c.setProperty ("place", i, nullptr); c.setProperty ("name", names[(size_t) i], nullptr); c.setProperty ("start", l->start, nullptr); c.setProperty ("sound", b.toBase64Encoding(), nullptr); t.appendChild (c, nullptr);
     }
+    for (auto& c : card) if (c.isValid()) t.appendChild (c.createCopy(), nullptr);
     if (auto xml = t.createXml()) copyXmlToBinary (*xml, block);
 }
 void StingProcessor::setStateInformation (const void* data, int size)
 {
-    auto xml = getXmlFromBinary (data, size); if (xml == nullptr || ! xml->hasTagName (state.state.getType())) return; auto t = ValueTree::fromXml (*xml); sting::Shelf loops; std::array<String, sting::places> called;
+    auto xml = getXmlFromBinary (data, size); if (xml == nullptr || ! xml->hasTagName (state.state.getType())) return; auto t = ValueTree::fromXml (*xml); sting::Shelf loops; std::array<String, sting::places> called; for (auto& c : card) c = {};
+    for (int k = t.getNumChildren(); --k >= 0;) if (auto c = t.getChild (k); c.hasType ("CARD")) { t.removeChild (k, nullptr); if (const int i = c["place"]; isPositiveAndBelow (i, (int) stores)) card[(size_t) i] = c; }
     for (int k = t.getNumChildren(); --k >= 0;) if (auto c = t.getChild (k); c.hasType ("LOOP"))
     {
         t.removeChild (k, nullptr); const int i = c["place"]; MemoryBlock b; if (i < sting::ours || i >= sting::places || ! b.fromBase64Encoding (c["sound"].toString())) continue; FlacAudioFormat flac; std::unique_ptr<AudioFormatReader> in (flac.createReaderFor (new MemoryInputStream (b, true), true)); if (in == nullptr || in->sampleRate < 4000 || in->lengthInSamples < 256) continue;

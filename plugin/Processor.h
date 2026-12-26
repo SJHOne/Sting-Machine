@@ -39,6 +39,10 @@ public:
     juce::String nameOf (int) const; bool filled (int i) const { return i < sting::ours || shelfNow()[(size_t) i] != nullptr; }
     bool takeFile (const juce::File&, int place); void take (std::vector<float>, double rate, const juce::String& name, int place); void clear (int place); void startAt (int place, double where); double startOf (int) const; double secondsOf (int) const;
     int firstEmpty() const; /** Puts the present sting, or the last seconds of a live howl, on the shelf. Gives its place, or -1. */ int keepAsLoop();
+    // Eight cards, each a whole sting with its settings and key. From the message thread only.
+    static constexpr int stores = 8; bool kept (int) const; void keep (int); void recall (int); void forget (int); juce::String describe (int) const; float stored (int, const char* id) const; int storedNote (int) const;
+    /** The present sting, or the last seconds of a live howl, as a WAV file. */
+    bool writeWav (const juce::File&) const;
     /** For the window: how high the loop stands, 0 to 1, in so many steps. */
     std::vector<float> outline (int place, int steps) const;
     sting::Settings settings (int note) const; sting::Shelf shelfNow() const { const juce::ScopedLock l (shelfLock); return shelf; }
@@ -50,6 +54,7 @@ private:
     float value (const char* i) const { return state.getRawParameterValue (i)->load(); }
     std::array<std::array<std::atomic<float>*, 13>, 2> knob {};     // in the order of sting::Part
     void run() override; std::shared_ptr<const Tape> make (const sting::Settings&, bool live) const; std::shared_ptr<const Tape> find (const sting::Settings&, bool live); void store (std::shared_ptr<const Tape>); bool want (const sting::Settings&, bool live);
+    std::vector<float> present (double rate) const; std::array<juce::ValueTree, stores> card;
     struct Voice { bool on = false, falling = false, asked = false; int note = 0; double at = 0, gain = 0, in = 0, out = 1; std::shared_ptr<const Tape> tape; sting::Settings s; };
     void start (int note, double gain); void changed() { ++changes; ++shelfCount; notify(); }
 

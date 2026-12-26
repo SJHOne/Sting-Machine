@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(StingMachine VERSION 0.2.1 LANGUAGES C CXX)
+project(StingMachine VERSION 0.3.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -54,6 +54,11 @@ if(STING_BUILD_PLUGIN)
     PRIVATE sting_dsp artwork juce::juce_audio_utils
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
 
+
+  # The manual goes with each, for the Help button.
+  set(STING_MANUAL "${CMAKE_CURRENT_SOURCE_DIR}/manual/Sting Machine Manual.pdf")
+  add_custom_command(TARGET StingMachine_VST3 POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different "${STING_MANUAL}" "$<TARGET_FILE_DIR:StingMachine_VST3>/../Resources/Sting Machine Manual.pdf" VERBATIM)
+  add_custom_command(TARGET StingMachine_Standalone POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different "${STING_MANUAL}" "$<TARGET_FILE_DIR:StingMachine_Standalone>" VERBATIM)
 
   # The plugin's own code: saving, presets, and playing with pretend mouse events.
   juce_add_console_app(plugin_tests PRODUCT_NAME "plugin_tests")
