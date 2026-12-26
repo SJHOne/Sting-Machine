@@ -42,5 +42,5 @@ public:
     explicit StingEditor (StingProcessor&); ~StingEditor() override; void paint (juce::Graphics&) override; void resized() override; void timerCallback() override;
     juce::OwnedArray<LoopBox> loops; juce::OwnedArray<Slot> slots; Trace trace; juce::TextButton play { "Play" }, stop { "Stop" }, keep { "Keep as loop" }; juce::OwnedArray<Feeder> feeders;
 private:
-    juce::Component all; StingProcessor& processor; juce::LookAndFeel_V4 looks; juce::ComboBox presets; Choice mode, beats; juce::OwnedArray<Knob> knobs; juce::OwnedArray<Switch> switches; juce::TooltipWindow tips { this, 600 }; juce::Label note; int seen = -1; bool wasHands = false; int saying = 0;
+    juce::Component all; StingProcessor& processor; juce::LookAndFeel_V4 looks; juce::ComboBox presets; Choice mode, beats; juce::OwnedArray<Knob> knobs; juce::OwnedArray<Switch> switches; juce::TooltipWindow tips { this, 600 }; juce::Label note, swell[2]; int seen = -1; bool wasHands = false; int saying = 0;
 };

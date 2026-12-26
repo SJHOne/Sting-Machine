@@ -17,6 +17,9 @@ inline Path pathOf (const Settings& s, const Part& p)
 }
 inline Turn turnOf (const Part& p, double shift) { return { shift, p.time, p.feedback, 2 * std::pow (6.0, (p.overload - 5) / 5), p.top }; }
 
+/** How much louder the landing is than the start, in dB. Turned round, it is the dying away that becomes the swell. */
+inline double swellOf (const Settings& s, const Part& p) { return (p.round > 0.5 ? -20 : 20) * std::log10 (std::max (0.01, p.feedback)) * s.landing / p.time; }
+
 /** What is fed in: both loops, blended, for n samples. Without Aim they go in at their own pitch. */
 inline std::vector<double> feedOf (const Settings& s, const Part& p, const Shelf& shelf, int n)
 {
@@ -36,6 +39,8 @@ inline double loudest (const std::vector<double>& y, double rate) { const size_t
 inline std::vector<double> runOf (const Settings& s, const Part& p, const Shelf& shelf)
 {
     const int feed = std::max (16, (int) (p.feed * s.rate)), land = (int) (s.landing * s.rate); auto in = feedOf (s, p, shelf, feed); const int a = std::min (feed / 2, (int) (0.004 * s.rate)), r = feed * 6 / 10;
+    // A loop that grows is fed quietly, so that it is still growing when it lands and not already at the tape's limit.
+    const double grown = std::pow (p.feedback, s.landing / p.time), quiet = std::clamp (1.4 / std::max (1.0, grown), 0.002, 1.0); for (auto& v : in) v *= quiet;
     for (int i = 0; i < a; ++i) in[(size_t) i] *= (double) i / a; for (int i = 0; i < r; ++i) in[(size_t) (feed - 1 - i)] *= (double) i / r;
     const bool round = p.round > 0.5; const int n = land + (round ? feed : (int) (std::min (6 * s.tail, 12.0) * s.rate)); if (round) std::reverse (in.begin(), in.end());
     Machine m; m.prepare (s.rate); const auto t = turnOf (p, pathOf (s, p).shift); std::vector<double> y ((size_t) n); for (int i = 0; i < n; ++i) y[(size_t) i] = m.next (i < feed ? in[(size_t) i] : 0, t); if (round) std::reverse (y.begin(), y.end());
@@ -51,7 +56,8 @@ inline std::vector<float> stingOf (const Settings& s, const Shelf& shelf)
     if (s.haze > 0)
     {
         Plate plate; plate.prepare (s.rate); y.resize (y.size() + (size_t) (2.5 * s.rate), 0.0); std::vector<double> wet (y.size()); Random r; r.s = 77; OnePole thin; thin.at (600, s.rate); const int burst = (int) (0.15 * s.rate);
-        for (size_t i = 0; i < y.size(); ++i) wet[i] = plate.next (y[i] + (i < (size_t) burst ? 1.2 * e * thin.high (r.bell()) * (1 - (double) i / burst) : 0)); const double w = loudest (wet, s.rate); if (w > 1e-9) for (size_t i = 0; i < y.size(); ++i) y[i] += wet[i] * s.haze * e / w;
+        double early = 0; const size_t some = std::min (y.size(), (size_t) (0.3 * s.rate)); for (size_t i = 0; i < some; ++i) early += y[i] * y[i]; const double hiss = 1.2 * std::min (e, 2 * std::sqrt (early / (double) std::max ((size_t) 1, some)));      // no louder than the start deserves
+        for (size_t i = 0; i < y.size(); ++i) wet[i] = plate.next (y[i] + (i < (size_t) burst ? hiss * thin.high (r.bell()) * (1 - (double) i / burst) : 0)); const double w = loudest (wet, s.rate); if (w > 1e-9) for (size_t i = 0; i < y.size(); ++i) y[i] += wet[i] * s.haze * e / w;
     }
     double top = 0; for (double v : y) top = std::max (top, std::abs (v)); const double g = top > 0.9 ? 0.9 / top : 1; std::vector<float> o (y.size()); for (size_t i = 0; i < y.size(); ++i) o[i] = (float) (y[i] * g);
     size_t n = o.size(); while (n > 1 && std::abs (o[n - 1]) < 0.0002f) --n; o.resize (n); const size_t f = std::min (n, (size_t) (0.02 * s.rate)); for (size_t i = 0; i < f; ++i) o[n - 1 - i] *= (float) i / (float) f; return o;

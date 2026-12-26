@@ -179,6 +179,7 @@ static const std::vector<Preset>& presets()
         { "Low buzz", { { "s_a", 1 }, { "s_b", 0 }, { "s_feed", 350 }, { "haze", 3.5 }, { "r_b", 1 } } },
         { "Gliding scream", { { "s_a", 2 }, { "s_b", 0 }, { "s_feed", 350 }, { "r_on", 0 } } },
         { "Rising flood", { { "s_on", 0 }, { "r_blend", 4 }, { "r_feedback", 96 }, { "haze", 6 } } },
+        { "Crescendo", { { "s_feedback", 113 }, { "s_overload", 7 }, { "r_feedback", 85 }, { "haze", 6 } } },
         { "Struck metal", { { "s_a", 4 }, { "s_b", 0 }, { "r_a", 4 }, { "r_b", 0 } } },
         { "Voices", { { "s_a", 6 }, { "s_b", 0 }, { "r_a", 6 }, { "r_b", 0 }, { "haze", 6 } } },
         { "Scraped wire", { { "s_a", 7 }, { "s_b", 0 }, { "r_a", 7 }, { "r_b", 0 } } },
