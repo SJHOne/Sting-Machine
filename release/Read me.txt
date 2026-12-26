@@ -1,0 +1,19 @@
+STING MACHINE
+A VST3 instrument for 64-bit Windows 10 or later.
+
+TO INSTALL
+1. Close your music program.
+2. Copy the "Sting Machine.vst3" folder into this one, making it if it is not there:
+     %LOCALAPPDATA%\Programs\Common\VST3
+   (Paste that line into the address bar of File Explorer.)
+3. Start your music program. If the plugin is not listed, scan for plugins again.
+
+The manual is "Sting Machine Manual.pdf", beside this file. The Help button opens it too.
+
+TO BEGIN, press Play, or the B near the top of your keyboard. The note comes at the end, 3 seconds after the key.
+Then click an empty peg to choose a sound of your own, and drag its spool on to a machine.
+
+LICENCE
+Copyright (C) 2026 Stephen Hobley. Free software, with no warranty, under the GNU Affero General Public License, version 3: see LICENSE.txt and NOTICE.txt.
+
+Not made or endorsed by the BBC.
