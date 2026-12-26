@@ -1,0 +1,8 @@
+build/
+tools/
+# For measuring only: other people's recordings and words are kept outside, in "../Sting Machine Sources".
+*.mp3
+*.wav
+trial/out/
+trial/*.png
+__pycache__/
