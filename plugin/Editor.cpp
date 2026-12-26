@@ -6,13 +6,13 @@ static float valueOf (const StingProcessor& p, const char* id) { return p.state.
 
 // The shelf.
 LoopBox::LoopBox (StingProcessor& p, int i) : processor (p), index (i) { refresh(); }
-void LoopBox::refresh() { shape = processor.outline (index, 56); setTooltip (index < sting::ours ? "Click to hear it. Drag it on to a machine." : processor.filled (index) ? "Click to hear it, or drag it on to a machine. Drag along the foot to choose where it starts. Right-click to clear it." : "Drop a sound file here, or press Keep as loop."); repaint(); }
+void LoopBox::refresh() { shape = processor.outline (index, 56); setTooltip (index < sting::ours ? "Click to hear it. Drag it on to a machine." : processor.filled (index) ? "Click to hear it, or drag it on to a machine. Drag along the foot to choose where it starts. Right-click to clear it." : "Click to choose a sound file, or drag one here from File Explorer."); repaint(); }
 static void paper (Graphics& g, Rectangle<float> r, bool bright) { for (int k = 3; k > 0; --k) { g.setColour (Colours::black.withAlpha (0.16f)); g.fillRoundedRectangle (r.translated (0.6f * (float) k, 0.8f * (float) k), 1.5f); } g.setColour (bright ? Colour (0xfffbf2d8) : Colour (0xffe6dcc2)); g.fillRect (r); }
 static constexpr float tagLeft = 50, tagWide = 78, wave = 53;
 void LoopBox::paint (Graphics& g)
 {
     const bool full = processor.filled (index), own = index >= sting::ours; if (over) { g.setColour (art::gilt.withAlpha (0.25f)); g.fillRoundedRectangle (getLocalBounds().toFloat().reduced (1, 3), 5); g.setColour (art::gilt); g.drawRoundedRectangle (getLocalBounds().toFloat().reduced (2, 4), 5, 1.5f); }
-    if (! full) { g.setFont (art::face (10.5f, false, true)); g.setColour (Colour (0xff1c0f06).withAlpha (0.8f)); g.drawFittedText ("Own loop " + String (index - sting::ours + 1), Rectangle<float> (tagLeft - 6, 10, tagWide, 56).toNearestInt(), Justification::centred, 2); return; }
+    if (! full) { g.setFont (art::face (10.5f, false, true)); g.setColour (Colour (0xff1c0f06).withAlpha (0.8f)); g.drawFittedText (isMouseOver() ? "Click to choose a file" : "Drop a sound here", Rectangle<float> (tagLeft - 6, 10, tagWide, 62).toNearestInt(), Justification::centred, 3); return; }
     art::piece (g, art::loopPicture (own), { 25, 41 }); const Rectangle<float> r (tagLeft, 9, tagWide, 63); paper (g, r, isMouseOver()); g.setFont (art::face (10.5f)); g.setColour (own ? art::red : art::ink); g.drawFittedText (processor.nameOf (index), r.reduced (4, 2).removeFromTop (27).toNearestInt(), Justification::centred, 2, 0.8f);
     const float w = (r.getWidth() - 10) / (float) shape.size(), x0 = r.getX() + 5; const float start = own ? (float) processor.startOf (index) : 0; for (size_t k = 0; k < shape.size(); ++k) { g.setColour (art::pencil.withAlpha ((float) k / (float) shape.size() < start - 0.001f ? 0.3f : 1.0f)); g.fillRect (x0 + w * (float) k, wave - 10 * shape[k], jmax (0.6f, w * 0.75f), jmax (0.8f, 20 * shape[k])); }
     if (own) { const float x = x0 + (r.getWidth() - 10) * start; g.setColour (art::red); g.fillRect (x - 0.6f, wave - 12, 1.2f, 25.0f); Path t; t.addTriangle (x - 4.5f, 71, x + 4.5f, 71, x, 64); g.fillPath (t); }
@@ -27,9 +27,18 @@ void LoopBox::mouseDrag (const MouseEvent& e)
     if (! processor.filled (index)) return; if (trimming) { processor.startAt (index, (e.position.x - tagLeft - 5) / (tagWide - 10)); repaint(); return; }
     if (! carried && e.getDistanceFromDragStart() > 5) { carried = true; if (auto* c = DragAndDropContainer::findParentDragContainerFor (this)) c->startDragging (index, this); }
 }
-void LoopBox::mouseUp (const MouseEvent&) { if (processor.filled (index) && ! carried) processor.hear (index); trimming = false; }
-bool LoopBox::isInterestedInFileDrag (const StringArray& f) { return index >= sting::ours && f.size() > 0 && File (f[0]).hasFileExtension ("wav;aif;aiff;flac;mp3;ogg"); }
-void LoopBox::filesDropped (const StringArray& f, int, int) { over = false; int at = index; for (auto& n : f) { if (at < 0) break; processor.takeFile (File (n), at); at = processor.firstEmpty(); } repaint(); }
+void LoopBox::mouseUp (const MouseEvent& e)
+{
+    if (! processor.filled (index) && getLocalBounds().contains (e.getPosition()))
+    {
+        chooser = std::make_unique<FileChooser> ("Choose a sound for the shelf", File::getSpecialLocation (File::userDocumentsDirectory), "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.ogg");
+        chooser->launchAsync (FileBrowserComponent::openMode | FileBrowserComponent::canSelectFiles, [safe = SafePointer<LoopBox> (this)] (const FileChooser& c) { if (safe != nullptr && c.getResult() != File()) if (auto* w = safe->findParentComponentOfClass<StingEditor>()) w->hang ({ c.getResult().getFullPathName() }, safe->index); }); return;
+    }
+    if (processor.filled (index) && ! carried) processor.hear (index); trimming = false;
+}
+static bool sounds (const StringArray& f) { for (auto& n : f) if (File (n).hasFileExtension ("wav;aif;aiff;flac;mp3;ogg")) return true; return false; }
+bool LoopBox::isInterestedInFileDrag (const StringArray& f) { return index >= sting::ours && sounds (f); }
+void LoopBox::filesDropped (const StringArray& f, int, int) { over = false; if (auto* w = findParentComponentOfClass<StingEditor>()) w->hang (f, index); repaint(); }
 
 // A machine's two places for loops.
 Slot::Slot (StingProcessor& p, int w, bool s) : processor (p), part (w), second (s) { setTooltip ("Drop a loop here from the shelf, or click to choose one."); setMouseCursor (MouseCursor::PointingHandCursor); }
@@ -44,6 +53,9 @@ void Slot::paint (Graphics& g)
 void Slot::mouseDown (const MouseEvent&) { PopupMenu m; if (second) m.addItem (100, "None", true, place() < 0); for (int i = 0; i < sting::places; ++i) if (processor.filled (i)) m.addItem (i + 1, processor.nameOf (i), true, place() == i); m.showMenuAsync (PopupMenu::Options().withTargetComponent (this), [safe = SafePointer<Slot> (this)] (int k) { if (k > 0 && safe != nullptr) safe->choose (k == 100 ? -1 : k - 1); }); }
 bool Slot::isInterestedInDragSource (const SourceDetails& d) { return d.description.isInt(); }
 void Slot::itemDropped (const SourceDetails& d) { over = false; const int i = d.description; if (isPositiveAndBelow (i, sting::places)) choose (i); repaint(); }
+
+bool Slot::isInterestedInFileDrag (const StringArray& f) { return sounds (f); }
+void Slot::filesDropped (const StringArray& f, int, int) { over = false; if (auto* w = findParentComponentOfClass<StingEditor>()) if (const int i = w->hang (f, -1); i >= 0) choose (i); repaint(); }
 
 // The picture of what will be heard.
 double Trace::shown() const { const auto s = processor.settings (processor.lastNote); return jlimit (1.0, 12.0, s.landing * 1.2 + 0.3); }
@@ -175,7 +187,7 @@ StingEditor::StingEditor (StingProcessor& p) : AudioProcessorEditor (p), trace (
     for (int i = 0; i < StingProcessor::stores; ++i) put (all, cards.add (new Card (p, i)))->setBounds (696 + 72 * (i % 4), 757 + 50 * (i / 4), 70, 49);
     all.addAndMakeVisible (handle); handle.setBounds (988, 764, 100, 42); handle.setMouseCursor (MouseCursor::DraggingHandCursor); handle.setRepaintsOnMouseActivity (true); handle.setTooltip ("Drag from here to a track, a folder or another plugin. The file is kept in Documents, Sting Machine"); handle.make = [this] { const auto f = inDocuments(); return processor.writeWav (f) ? f : File(); };
     all.addAndMakeVisible (saver); saver.setBounds (990, 822, 96, 30); saver.setTooltip ("Saves the sting as a WAV file. In Hands on, the last six seconds you heard"); saver.onClick = [this] { save(); };
-    all.addAndMakeVisible (keep); keep.setBounds (678, 7, 112, 28); keep.setTooltip ("Hangs the sting on the shelf as a new loop, to feed in again. In Hands on, it keeps the last six seconds you heard"); keep.onClick = [this] { const int i = processor.keepAsLoop(); trace.said = i >= 0 ? "Kept as own loop " + String (i - sting::ours + 1) : processor.firstEmpty() < 0 ? "The shelf is full: right-click a loop to clear it" : "Nothing to keep yet"; saying = 90; };
+    all.addAndMakeVisible (keep); keep.setBounds (678, 7, 112, 28); keep.setTooltip ("Hangs the sting on the shelf as a new loop, to feed in again. In Hands on, it keeps the last six seconds you heard"); keep.onClick = [this] { const int i = processor.keepAsLoop(); say (i >= 0 ? "Kept as own loop " + String (i - sting::ours + 1) : processor.firstEmpty() < 0 ? "The shelf is full: right-click a loop to clear it" : "Nothing to keep yet"); };
     struct K { const char *id, *name, *tip; };
     for (int part : { 0, 1 })
     {
@@ -188,6 +200,14 @@ StingEditor::StingEditor (StingProcessor& p) : AudioProcessorEditor (p), trace (
     lever (450, 770, 90, "aim", "Aim", "Brings each loop to the pitch from which its shifts lead to the note. Off, loops go in as they are"); lever (552, 770, 124, "follow", "Shift by key", "Smaller steps on lower keys, so that the sting keeps its shape"); lever (450, 812, 140, "cut", "Cut at release", "Letting go of the key stops the sting"); knob (406, 746, "output", "Output", "Loudness");
     all.addChildComponent (card); card.setBounds (0, 0, width, height);
     setResizable (true, true); getConstrainer()->setFixedAspectRatio ((double) width / height); setResizeLimits (width * 2 / 3, height * 2 / 3, width * 2, height * 2); setSize (width, height); timerCallback(); startTimerHz (40);
+}
+bool StingEditor::isInterestedInFileDrag (const StringArray& f) { return sounds (f); }
+void StingEditor::say (const String& t) { trace.said = t; saying = 120; trace.repaint(); }
+void StingEditor::fileDragEnter (const StringArray&, int, int) { say (processor.firstEmpty() < 0 ? "The shelf is full: right-click a loop to clear it" : "Let go to hang it on the first empty peg"); }
+int StingEditor::hang (const StringArray& files, int at)
+{
+    int first = -1; String bad; for (auto& n : files) { if (at < 0) at = processor.firstEmpty(); if (at < 0) { say ("The shelf is full: right-click a loop to clear it"); return first; } if (processor.takeFile (File (n), at)) { if (first < 0) first = at; at = -1; } else bad = File (n).getFileName(); }
+    if (bad.isNotEmpty()) say (bad + " could not be read as a sound"); else if (first >= 0) say (processor.nameOf (first) + " is on the shelf. Drag its spool on to a machine"); return first;
 }
 StingEditor::~StingEditor() { for (int i : { 0, 1 }) processor.hold (i, false); setLookAndFeel (nullptr); }
 void StingEditor::resized() { all.setBounds (0, 0, width, height); all.setTransform (AffineTransform::scale ((float) getWidth() / width)); }

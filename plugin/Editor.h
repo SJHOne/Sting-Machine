@@ -10,14 +10,15 @@ class LoopBox : public juce::Component, public juce::FileDragAndDropTarget, publ
 public:
     LoopBox (StingProcessor&, int); void paint (juce::Graphics&) override; void mouseDown (const juce::MouseEvent&) override; void mouseDrag (const juce::MouseEvent&) override; void mouseUp (const juce::MouseEvent&) override; void refresh();
     bool isInterestedInFileDrag (const juce::StringArray&) override; void filesDropped (const juce::StringArray&, int, int) override; void fileDragEnter (const juce::StringArray&, int, int) override { over = true; repaint(); } void fileDragExit (const juce::StringArray&) override { over = false; repaint(); }
-private: StingProcessor& processor; const int index; std::vector<float> shape; bool over = false, trimming = false, carried = false;
+private: StingProcessor& processor; const int index; std::vector<float> shape; bool over = false, trimming = false, carried = false; std::unique_ptr<juce::FileChooser> chooser;
 };
 /** Where a loop goes on a machine: drop one here, or click to choose. */
-class Slot : public juce::Component, public juce::DragAndDropTarget, public juce::SettableTooltipClient
+class Slot : public juce::Component, public juce::DragAndDropTarget, public juce::FileDragAndDropTarget, public juce::SettableTooltipClient
 {
 public:
     Slot (StingProcessor&, int part, bool second); void paint (juce::Graphics&) override; void mouseDown (const juce::MouseEvent&) override; void choose (int place);      // -1 for none
     bool isInterestedInDragSource (const SourceDetails&) override; void itemDragEnter (const SourceDetails&) override { over = true; repaint(); } void itemDragExit (const SourceDetails&) override { over = false; repaint(); } void itemDropped (const SourceDetails&) override; int place() const; int shown = -2;
+    bool isInterestedInFileDrag (const juce::StringArray&) override; void filesDropped (const juce::StringArray&, int, int) override; void fileDragEnter (const juce::StringArray&, int, int) override { over = true; repaint(); } void fileDragExit (const juce::StringArray&) override { over = false; repaint(); }
 private: StingProcessor& processor; const int part; const bool second; bool over = false;
 };
 /** Draws every turn of both machines, crossing at the landing. Drag the landing line to move it. */
@@ -70,11 +71,13 @@ public:
 private: juce::Rectangle<float> card() const { return getLocalBounds().toFloat().withSizeKeepingCentre (600, 350); }
 };
 
-class StingEditor : public juce::AudioProcessorEditor, public juce::DragAndDropContainer, public juce::Timer
+class StingEditor : public juce::AudioProcessorEditor, public juce::DragAndDropContainer, public juce::FileDragAndDropTarget, public juce::Timer
 {
 public:
     static constexpr int width = 1100, height = 866;
     explicit StingEditor (StingProcessor&); ~StingEditor() override; void paint (juce::Graphics&) override; void resized() override; void timerCallback() override;
+    /** Hangs sound files on the shelf: the first at a place, or on the first empty peg if that is -1. Gives where the first went, or -1, and says what happened. */
+    int hang (const juce::StringArray& files, int at); bool isInterestedInFileDrag (const juce::StringArray&) override; void filesDropped (const juce::StringArray& f, int, int) override { hang (f, -1); } void fileDragEnter (const juce::StringArray&, int, int) override; void say (const juce::String&);
     juce::OwnedArray<LoopBox> loops; juce::OwnedArray<Slot> slots; Trace trace; juce::TextButton play { "Play" }, stop { "Stop" }, keep { "Keep as loop" }; juce::OwnedArray<Feeder> feeders; juce::OwnedArray<Deck> decks; juce::OwnedArray<Card> cards; Tag help { "Help" }, about { "About" }; About card; Handle handle; juce::TextButton saver { "Save as..." };
     /** The PDF: inside the plugin's own folder, or beside the program that runs alone. A program is given to test this. */
     static juce::File manualFor (const juce::File& program);
