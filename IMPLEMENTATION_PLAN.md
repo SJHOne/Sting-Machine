@@ -1,6 +1,6 @@
 # Sting Machine: implementation plan
 
-**Status:** approved by Stephen and steps 1 to 4 built, 2026-12-26. He on 0.1.0: "definite potential", "so far it is good", and the feedback matters for the crescendo. So 0.1.1 lets feedback swell right up to the landing (up to about 30 dB), shows the size, and has a Crescendo preset; installed, **to be tried**. Keep as loop (step 5) is in already. 0.2.0 has the rendered tape bench (`art/bench.py` with Blender, then `art/pack.py`), installed, **to be tried**. Next: cards, WAV out (5), then manual, Help and About (6).
+**Status:** approved by Stephen and steps 1 to 4 built, 2026-12-26. He on 0.1.0: "definite potential", "so far it is good", and the feedback matters for the crescendo. So 0.1.1 lets feedback swell right up to the landing (up to about 30 dB), shows the size, and has a Crescendo preset; installed, **to be tried**. Keep as loop (step 5) is in already. 0.2.1 has the rendered tape bench, with spools of tape on the shelf (Stephen asked for the hanging loops to go: never bring that shape back) (`art/bench.py` with Blender, then `art/pack.py`), installed, **to be tried**. Next: cards, WAV out (5), then manual, Help and About (6).
 
 **Sources:** recordings and other people's words are kept outside the project, in `../Sting Machine Sources`, at Stephen's wish. Never commit them. The scripts in `trial/` read them there.
 

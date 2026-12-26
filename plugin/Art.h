@@ -26,7 +26,7 @@ struct Backdrop
     }
 };
 
-/** A small picture with its shadow: a loop on its peg, or a pulley. 80 across in the window's measure. */
+/** A small picture with its shadow: a spool on its peg, or a pulley. 80 across in the window's measure. */
 inline void piece (juce::Graphics& g, const juce::Image& i, juce::Point<float> c, float turn = 0) { g.setOpacity (1); g.setImageResamplingQuality (juce::Graphics::highResamplingQuality); const float w = (float) i.getWidth(); g.drawImageTransformed (i, juce::AffineTransform::translation (-w / 2, -w / 2).rotated (turn).scaled (80 / w).translated (c)); }
 inline juce::Image loopPicture (bool own) { return own ? picture (artdata::own_png, artdata::own_pngSize) : picture (artdata::ours_png, artdata::ours_pngSize); }
 

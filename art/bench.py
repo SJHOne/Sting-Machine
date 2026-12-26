@@ -1,5 +1,5 @@
 """The tape bench: a shelf of pegs, a dark glass, two loop decks and aluminium panels. Original work, of no maker's design.
-Loops, tape and sliding pulleys are apart, since they move. blender -b --factory-startup -P art/bench.py -- output_folder [quick]"""
+Spools, tape and sliding pulleys are apart, since they move. blender -b --factory-startup -P art/bench.py -- output_folder [quick]"""
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tools import *
 import random
@@ -18,6 +18,8 @@ def wood(name, dark, light, scale, coat=0, rough=.4):
     v = t.nodes.new("ShaderNodeTexNoise"); v.inputs["Scale"].default_value = 2.2; v.inputs["Detail"].default_value = 8; v.inputs["Distortion"].default_value = .8; t.links.new(q.outputs[0], v.inputs["Vector"])
     r = t.nodes.new("ShaderNodeValToRGB"); e = r.color_ramp.elements; e[0].position = .32; e[0].color = (*dark, 1); e[1].position = .7; e[1].color = (*light, 1); t.links.new(v.outputs[0], r.inputs[0]); t.links.new(r.outputs[0], b.inputs["Base Color"]); b.inputs["Specular IOR Level"].default_value = .25; return m
 
+def peg(mat, where, high=.36): lathe("peg", [(.055, 0, 0), (.055, .02, 0), (.028, .03, 0), (.028, high - .06, 0), (.05, high - .04, 0), (.05, high - .015, 0), (.035, high, 0), (.004, high + .002, 0)], mat, where, 48)
+
 def pulley(mat, dark, slot, where, r=.22):
     lathe("pulley", [(r, 0, 0), (r, .05, 0), (r * .93, .07, 0), (r * .93, .15, 0), (r, .17, 0), (r, .2, 0), (r * .94, .215, 0), (r * .6, .215, 0), (r * .56, .19, 0), (r * .3, .19, 0), (r * .27, .24, 0), (r * .1, .25, 0), (.004, .25, 0)], mat, where, 96)
     for k in range(3): a = TAU * k / 3 + .4; pin(r * .1, .012, dark, (where[0] + r * .44 * math.cos(a), where[1] + r * .44 * math.sin(a), where[2] + .185), .3)
@@ -34,7 +36,7 @@ def scene(samples):
     block((11.4, .43, .5), at(550, 21, .05), case, .04); block((11.4, 1.74, .2), at(550, 130, -.12), board, .01); block((11.4, 6.52, .5), at(550, 541.5, 0), case, .04)
     for y in (131.5, 212): block((11.4, .055, .26), at(550, y, .08), case, .02)
     for row in range(2):
-        for k in range(8): x, y = 12 + 135 * k + 24, 60 + 82 * row; lathe("peg", [(.055, 0, 0), (.055, .02, 0), (.028, .03, 0), (.028, .30, 0), (.05, .32, 0), (.05, .345, 0), (.035, .36, 0), (.004, .362, 0)], brass, at(x, y, -.02), 48)
+        for k in range(8): peg(brass, at(12 + 135 * k + 25, 87 + 82 * row, -.02))
     F = .25; frame(14, 226, 1072, 186, F + .03, 4, 4, glass)
     for x in SIDES:
         flat("deck", [box(x, 424, 534, 112, 3)], F + .03, .06, .012, deck); flat("panel", [box(x, 544, 534, 206, 3)], F + .03, .06, .012, alu)
@@ -59,23 +61,16 @@ def scene(samples):
     for x, w in ((542, 62), (610, 62), (678, 112)): flat("key", [box(x, 7, w, 28, 3)], .345, .09, .018, ivory)
     for x in (14, 1086): screw(x, 21, .30, .055, brass)
 
-def ribbon(name, points, wide, z, mat):
-    """A strip of tape along closed points, seen on the flat."""
-    n = len(points); l, r = [], []
-    for i in range(n):
-        (a, b), (c, d) = points[i - 1], points[(i + 1) % n]; u, v = c - a, d - b; q = math.hypot(u, v); w = wide[i] / 2; x, y = points[i]; l.append((x - v / q * w, y + u / q * w, z[i])); r.append((x + v / q * w, y - u / q * w, z[i] + .02))
-    m = bpy.data.meshes.new(name); m.from_pydata(l + r, [], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]); m.materials.append(mat[0]); m.materials.append(mat[1])
-    for i, p in enumerate(m.polygons): p.use_smooth = True; p.material_index = 1 if .60 < i / n < .655 else 0
-    o = bpy.data.objects.new(name, m); C.collection.objects.link(o); s = o.modifiers.new("s", "SOLIDIFY"); s.thickness = .006; return o
-
-def loop(own):
-    """A loop of tape hung on its peg, the peg being .3 above the middle."""
-    reset(.8, .8, 256, 160); tape = material("tape", (.20, .075, .03) if own else (.085, .038, .02), .3, coat=.5); white = material("splice", (.82, .80, .74), .5); floor(); n = 160; pts, wide, z = [], [], []
-    for i in range(n):
-        a = TAU * i / n; y = .5 - .5 * math.cos(a); x = (1.06 if a < math.pi else -.94) * (.155 * max(0, math.sin(math.pi * y ** 1.55)) ** .6 + .02 * abs(math.sin(a))); pts.append((x, .31 - .62 * y)); wide.append(.05 * (.42 + .58 * abs(math.cos(a * 1.5 + .5)))); z.append(.09 + .07 * math.sin(a * 2 + .6))
-    ribbon("loop", pts, wide, z, (tape, white))
+def spool(own):
+    """A small spool of tape on its peg, seen from the front: three windows in the flange, tape wound inside, a white leader at the end."""
+    reset(.8, .8, 256, 160); tape = material("tape", (.23, .075, .03) if own else (.075, .035, .02), .32, coat=.4, rings=.35); white = material("leader", (.82, .80, .74), .5); side = material("side", (.74, .66, .48) if own else (.42, .44, .44), .38, coat=.3) ; dark = material("dark", (.02, .018, .016), .7); brass = material("brass", (.62, .43, .17), .26, 1); floor()
+    lathe("back", [(.21, 0, 0), (.21, .015, 0), (.004, .016, 0)], side, n=128); lathe("tape", [(.178, .016, 0), (.178, .075, 0), (.085, .076, 0)], tape, n=128, lid=False); lathe("end", [(.1825, .02, 0), (.1825, .078, 0), (.176, .079, 0)], white, n=128, lid=False)
+    window = [[((.095 if i > 24 else .165) * math.cos(a), (.095 if i > 24 else .165) * math.sin(a)) for i in range(50) for a in [TAU * k / 3 + .5 + (.78 * (i / 24) if i <= 24 else .78 * (1 - (i - 25) / 24)) * 1.75]] for k in range(3)]
+    flat("front", [circle(.21, 128)] + window + [circle(.035, 48)], .092, .016, .004, side); lathe("hub", [(.07, .098, 0), (.066, .106, 0), (.036, .106, 0), (.034, .09, 0)], side, n=96, lid=False)
+    for k in range(3): a = TAU * k / 3 + .1; block((.012, .03, .006), (.052 * math.cos(a), .052 * math.sin(a), .106), dark, .001).rotation_euler.z = a + TAU / 4
+    peg(brass, (0, 0, 0), .24)
 
 if __name__ == "__main__":
     quick = "quick" in only; scene(24 if quick else 160); shoot("window", True)
-    for own in (False, True): loop(own); shoot("own" if own else "ours", True)
+    for own in (False, True): spool(own); shoot("own" if own else "ours", True)
     reset(.8, .8, 256, 160); steel = material("steel", (.62, .63, .64), .2, 1); slot = material("slot", (.008, .007, .006), .8); floor(); pulley(steel, slot, slot, (0, 0, 0)); shoot("pulley", True)
