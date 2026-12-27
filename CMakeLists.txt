@@ -38,7 +38,7 @@ if(STING_BUILD_PLUGIN)
   # The codes identify the plugin inside saved songs. Never change them.
   juce_add_plugin(StingMachine
     PRODUCT_NAME "Sting Machine"
-    COMPANY_NAME "Sting Machine Project"
+    COMPANY_NAME "Radiophonic Instruments"     # shared by all of them, so that hosts can list them together
     BUNDLE_ID "local.stingmachine.plugin"
     PLUGIN_MANUFACTURER_CODE Hstm
     PLUGIN_CODE Stm1
