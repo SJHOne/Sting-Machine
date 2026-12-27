@@ -1,3 +1,5 @@
+**New in 0.3.2:** a neater About card, and the maker’s name is now Radiophonic Instruments, the same for the whole family, so that your music program can list them together. It sounds the same as before, and your songs will find it as usual.
+
 The first release: two tape loops that turn a scrap of sound into a scream, a rise or a howl. A VST3 instrument for 64-bit Windows.
 
 - A scream that falls and a rise that climbs, meeting on the note you play, at a time you set in seconds or beats
