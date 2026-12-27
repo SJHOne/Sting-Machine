@@ -147,7 +147,7 @@ void About::paint (Graphics& g)
     g.fillAll (Colours::black.withAlpha (0.62f)); auto r = card(); for (int k = 6; k > 0; --k) { g.setColour (Colours::black.withAlpha (0.1f)); g.fillRoundedRectangle (r.translated (0, 1.5f * (float) k).expanded ((float) k), 5); }
     g.setColour (Colour (0xfff6ecd2)); g.fillRoundedRectangle (r, 3); g.setColour (art::red); g.drawRect (r.reduced (10), 1.5f); g.drawRect (r.reduced (14), 0.6f); r = r.reduced (56, 30); auto line = [&] (const String& t, float high, Font f, Colour c) { g.setFont (f); g.setColour (c); g.drawFittedText (t, r.removeFromTop (high).toNearestInt(), Justification::centred, 5, 1.0f); };
     line ("Sting Machine", 40, art::face (27, true), art::ink); line ("Version " JucePlugin_VersionString, 20, art::face (11.5f), art::pencil); r.removeFromTop (18); line ("Inspired by the tape loops of Delia Derbyshire and Brian Hodgson at the BBC Radiophonic Workshop", 50, art::face (15, false, true), art::ink); r.removeFromTop (14);
-    line (String::fromUTF8 ("Copyright \xc2\xa9 2026 Stephen Hobley. Free software, with no warranty, under the GNU Affero General Public License, version 3. An independent project, not made or endorsed by the BBC."), 48, art::face (10.5f), art::pencil);
+    line (String::fromUTF8 ("Copyright \xc2\xa9 2026 Stephen Hobley.\nFree software, with no warranty, under the GNU Affero General Public License, version 3.\nAn independent project, not made or endorsed by the BBC."), 48, art::face (10.5f), art::pencil);
 }
 
 // The window.
